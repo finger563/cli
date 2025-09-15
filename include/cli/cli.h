@@ -211,10 +211,11 @@ namespace cli
 
         void StdExceptionHandler(std::ostream& out, const std::string& cmd, const std::exception& e)
         {
+            // Exceptions may be disabled at build time; keep a no-op fallback
             if (exceptionHandler)
                 exceptionHandler(out, cmd, e);
             else
-                out << e.what() << '\n';
+                out << "error handling command: " << cmd << '\n';
         }
 
         void WrongCommandHandler(std::ostream& out, const std::string& cmd)
@@ -709,13 +710,15 @@ namespace cli
     struct Select<P, Args...>
     {
         template <typename F, typename InputIt>
-        static void Exec(const F& f, InputIt first, InputIt last)
+        static bool Exec(const F& f, InputIt first, InputIt last)
         {
             assert( first != last );
             assert( std::distance(first, last) == 1+sizeof...(Args) );
-            const P p = detail::from_string<typename std::decay<P>::type>(*first);
+            typename std::decay<P>::type p{};
+            if (!detail::from_string<typename std::decay<P>::type>(*first, p))
+                return false;
             auto g = [&](auto ... pars){ f(p, pars...); };
-            Select<Args...>::Exec(g, std::next(first), last);
+            return Select<Args...>::Exec(g, std::next(first), last);
         }
     };
 
@@ -723,7 +726,7 @@ namespace cli
     struct Select<>
     {
         template <typename F, typename InputIt>
-        static void Exec(const F& f, InputIt first, InputIt last)
+        static bool Exec(const F& f, InputIt first, InputIt last)
         {
             // silence the unused warning in release mode when assert is disabled
             static_cast<void>(first);
@@ -732,6 +735,7 @@ namespace cli
             assert(first == last);
             
             f();
+            return true;
         }
     };
 
@@ -781,15 +785,9 @@ namespace cli
             if (cmdLine.size() != paramSize+1) return false;
             if (Name() == cmdLine[0])
             {
-                try
-                {
-                    auto g = [&](auto ... pars){ func( session.OutStream(), pars... ); };
-                    Select<Args...>::Exec(g, std::next(cmdLine.begin()), cmdLine.end());
-                }
-                catch (std::bad_cast&)
-                {
+                auto g = [&](auto ... pars){ func( session.OutStream(), pars... ); };
+                if (!Select<Args...>::Exec(g, std::next(cmdLine.begin()), cmdLine.end()))
                     return false;
-                }
                 return true;
             }
             return false;
@@ -917,27 +915,14 @@ namespace cli
 
         history.NewCommand(cmd); // add anyway to history
 
-        try
-        {
-            // global cmds check
-            bool found = globalScopeMenu->ScanCmds(strs, *this);
+        // global cmds check
+        bool found = globalScopeMenu->ScanCmds(strs, *this);
 
-            // root menu recursive cmds check
-            if (!found) found = current->ScanCmds(strs, *this);
+        // root menu recursive cmds check
+        if (!found) found = current->ScanCmds(strs, *this);
 
-            if (!found) // wrong command handler if not found
-                cli.WrongCommandHandler(out, cmd);
-        }
-        catch(const std::exception& e)
-        {
-            cli.StdExceptionHandler(out, cmd, e);
-        }
-        catch(...)
-        {
-            out << "Cli. Unknown exception caught handling command line \""
-                << cmd
-                << "\"\n";
-        }
+        if (!found) // wrong command handler if not found
+            cli.WrongCommandHandler(out, cmd);
     }
 
     inline void CliSession::Prompt()

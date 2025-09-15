@@ -32,7 +32,6 @@
 
 #include <thread>
 #include <memory>
-#include <stdexcept>
 
 #include <cstdio>
 #include <termios.h>
@@ -62,28 +61,29 @@ public:
         }
     }
 
-    void WaitKbHit()
+    bool WaitKbHit()
     {
         fd_set rfds;
         FD_ZERO(&rfds);
         FD_SET(STDIN_FILENO, &rfds);
         FD_SET(readPipe, &rfds);
 
-        while (select(readPipe + 1, &rfds, nullptr, nullptr, nullptr) == 0);
+        while (select(readPipe + 1, &rfds, nullptr, nullptr, nullptr) == 0) {}
 
         if (FD_ISSET(readPipe, &rfds)) // stop called
         {
             close(readPipe);
-            throw std::runtime_error("InputSource stop");
+            return false;
         }
 
         if (FD_ISSET(STDIN_FILENO, &rfds)) // char from stdinput
         {
-            return;
+            return true;
         }
 
         // cannot reach this point
         assert(false);
+        return false;
     }
 
     void Stop()
@@ -141,21 +141,15 @@ public:
 
     void Read() noexcept
     {
-        try
+        while (true)
         {
-            while (true)
             {
-                {
-                    std::unique_lock<std::mutex> lock(mtx);
-                    cv.wait(lock, [this]{ return enabled; }); // release mtx, suspend thread execution until enabled becomes true
-                }
-                auto k = Get();
-                Notify(k);
+                std::unique_lock<std::mutex> lock(mtx);
+                cv.wait(lock, [this]{ return enabled; }); // release mtx, suspend thread execution until enabled becomes true
             }
-        }
-        catch(const std::exception&)
-        {
-            // nothing to do: just exit
+            if (!is.WaitKbHit()) break;
+            auto k = Get();
+            Notify(k);
         }
     }
 
@@ -169,7 +163,7 @@ public:
 
     std::pair<KeyType,char> Get()
     {
-        is.WaitKbHit();
+        if (!is.WaitKbHit()) return std::make_pair(KeyType::eof,' ');
 
         auto ch = GetChar();
         switch(ch)

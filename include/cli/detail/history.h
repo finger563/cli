@@ -166,14 +166,14 @@ private:
     std::size_t IndexToId(std::size_t index) const
     {
         if (index > idOfOldest+buffer.size()-1)
-            throw std::out_of_range("Index not found in history");
+            return idOfOldest; // clamp
         return idOfOldest + buffer.size() - 1 - index;
     }
 
     std::size_t IdToIndex(std::size_t id) const
     {
         if (id < idOfOldest || id > idOfOldest+buffer.size()-1)
-            throw std::out_of_range("Index not found in history");
+            return (buffer.size() ? buffer.size()-1 : 0); // clamp to newest
         return idOfOldest + buffer.size() - 1 - id;
     }
 
