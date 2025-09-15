@@ -213,7 +213,6 @@ inline bool from_string(const std::string& s, float& out)
 {
     if ( std::any_of(s.begin(), s.end(), [](char c){return std::isspace(static_cast<unsigned char>(c));} ) )
         return false;
-    std::string::size_type sz = 0;
     out = 0.0f;
     // std::stof may throw on some libstdc++; avoid it by manual check then call
     // Validate characters: allow leading sign, digits, decimal point, exponent
@@ -236,7 +235,7 @@ inline bool from_string(const std::string& s, double& out)
 {
     if ( std::any_of(s.begin(), s.end(), [](char c){return std::isspace(static_cast<unsigned char>(c));} ) )
         return false;
-    std::string::size_type sz_dummy = 0; (void)sz_dummy;
+    out = 0.0;
     // Validate characters similarly to float
     bool seen_digit = false;
     for (size_t i = 0; i < s.size(); ++i) {
@@ -256,6 +255,7 @@ inline bool from_string(const std::string& s, long double& out)
 {
     if ( std::any_of(s.begin(), s.end(), [](char c){return std::isspace(static_cast<unsigned char>(c));} ) )
         return false;
+    out = 0.0;
     // Validate characters similarly to double
     bool seen_digit = false;
     for (size_t i = 0; i < s.size(); ++i) {

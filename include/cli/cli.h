@@ -359,6 +359,8 @@ namespace cli
 
         void ShowHistory() const { history.Show(out); }
 
+        void SetHistoryMaxSize(std::size_t size) { history.SetMaxSize(size); }
+
         void ExecFromHistory(unsigned index)
         {
             history.ForgetLatest();
