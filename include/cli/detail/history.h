@@ -48,6 +48,17 @@ public:
 
     explicit History(std::size_t size) : maxSize(size) {}
 
+    void SetMaxSize(std::size_t size) {
+        if (size < 1)
+            return;
+        while (buffer.size() > size)
+        {
+            buffer.pop_back();
+            ++idOfOldest;
+        }
+        maxSize = size;
+    }
+
     // Insert a new item in the buffer, changing the current state to "inserting"
     // If we're browsing the history (eg with arrow keys) the new item overwrites
     // the current one.
@@ -187,7 +198,7 @@ private:
         }
     }
 
-    const std::size_t maxSize;
+    std::size_t maxSize;
     std::deque<std::string> buffer; // buffer[0] is the newest element
     std::size_t current = 0;
     std::size_t commands = 0; // number of commands issued
