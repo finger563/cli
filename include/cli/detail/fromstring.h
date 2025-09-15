@@ -214,19 +214,10 @@ inline bool from_string(const std::string& s, float& out)
     if ( std::any_of(s.begin(), s.end(), [](char c){return std::isspace(static_cast<unsigned char>(c));} ) )
         return false;
     out = 0.0f;
-    // std::stof may throw on some libstdc++; avoid it by manual check then call
-    // Validate characters: allow leading sign, digits, decimal point, exponent
-    bool seen_digit = false;
-    for (size_t i = 0; i < s.size(); ++i) {
-        unsigned char c = static_cast<unsigned char>(s[i]);
-        if (std::isdigit(c)) { seen_digit = true; continue; }
-        if (c=='+' || c=='-') { if (i!=0) return false; continue; }
-        if (c=='.' || c=='e' || c=='E') continue;
+    char *endptr = nullptr;
+    out = std::strtof(s.c_str(), &endptr);
+    if (endptr != s.c_str() + s.size())
         return false;
-    }
-    if (!seen_digit) return false;
-    out = std::strtof(s.c_str(), nullptr);
-    // best-effort: strtof returns 0 on failure too; we already validated syntax
     return true;
 }
 
@@ -236,17 +227,10 @@ inline bool from_string(const std::string& s, double& out)
     if ( std::any_of(s.begin(), s.end(), [](char c){return std::isspace(static_cast<unsigned char>(c));} ) )
         return false;
     out = 0.0;
-    // Validate characters similarly to float
-    bool seen_digit = false;
-    for (size_t i = 0; i < s.size(); ++i) {
-        unsigned char c = static_cast<unsigned char>(s[i]);
-        if (std::isdigit(c)) { seen_digit = true; continue; }
-        if (c=='+' || c=='-') { if (i!=0) return false; continue; }
-        if (c=='.' || c=='e' || c=='E') continue;
+    char *endptr = nullptr;
+    out = std::strtod(s.c_str(), &endptr);
+    if (endptr != s.c_str() + s.size())
         return false;
-    }
-    if (!seen_digit) return false;
-    out = std::strtod(s.c_str(), nullptr);
     return true;
 }
 
@@ -256,17 +240,10 @@ inline bool from_string(const std::string& s, long double& out)
     if ( std::any_of(s.begin(), s.end(), [](char c){return std::isspace(static_cast<unsigned char>(c));} ) )
         return false;
     out = 0.0;
-    // Validate characters similarly to double
-    bool seen_digit = false;
-    for (size_t i = 0; i < s.size(); ++i) {
-        unsigned char c = static_cast<unsigned char>(s[i]);
-        if (std::isdigit(c)) { seen_digit = true; continue; }
-        if (c=='+' || c=='-') { if (i!=0) return false; continue; }
-        if (c=='.' || c=='e' || c=='E') continue;
+    char *endptr = nullptr;
+    out = std::strtold(s.c_str(), &endptr);
+    if (endptr != s.c_str() + s.size())
         return false;
-    }
-    if (!seen_digit) return false;
-    out = std::strtold(s.c_str(), nullptr);
     return true;
 }
 
